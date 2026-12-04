@@ -2,53 +2,21 @@
 Changelog for package rcl
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-10.6.2 (2026-12-04)
+10.4.6 (2026-12-04)
 -------------------
-* Invalidate released rosout publishers after finalization errors (`#1373 <https://github.com/ros2/rcl/issues/1373>`_)
-* Free the resolved name when finalizing the substitution map fails (`#1369 <https://github.com/ros2/rcl/issues/1369>`_)
-* Fix leaks in rcl_wait_set_init and rcl_wait_set_resize on allocation failure (`#1370 <https://github.com/ros2/rcl/issues/1370>`_)
-* Contributors: Michael Carroll, charleysaintNV
+* Add rcl_timer_set_on_schedule_change_callback (`#1352 <https://github.com/ros2/rcl/issues/1352>`_) (`#1362 <https://github.com/ros2/rcl/issues/1362>`_)
+* Fix loop in 'test_two_timers*' tests (`#1338 <https://github.com/ros2/rcl/issues/1338>`_) (`#1343 <https://github.com/ros2/rcl/issues/1343>`_)
+* Contributors: mergify[bot]
 
-10.6.1 (2026-11-30)
+10.4.5 (2026-08-31)
 -------------------
-* Remove support for deprecated remap rules outside of --ros-args (`#1365 <https://github.com/ros2/rcl/issues/1365>`_)
-* Make rcl_send_response take a const response (`#1358 <https://github.com/ros2/rcl/issues/1358>`_)
-* Contributors: Christophe Bedard, Tomoya Fujita
+* Fix deprecated atomic initialization (`#1332 <https://github.com/ros2/rcl/issues/1332>`_) (`#1333 <https://github.com/ros2/rcl/issues/1333>`_)
+* Contributors: mergify[bot]
 
-10.6.0 (2026-11-10)
+10.4.4 (2026-04-30)
 -------------------
-* Add rcl_timer_set_on_schedule_change_callback (`#1352 <https://github.com/ros2/rcl/issues/1352>`_)
-* Filter test_guard_condition memory checks to librcl, like test_node (`#1357 <https://github.com/ros2/rcl/issues/1357>`_)
-* Allow the OS wait to return slightly early in no_wakeup_on_override_timer. (`#1356 <https://github.com/ros2/rcl/issues/1356>`_)
-* Contributors: Chris Lalancette, Michael Carroll, yadunund
-
-10.5.3 (2026-11-03)
--------------------
-* Fixed warning (`#1350 <https://github.com/ros2/rcl//issues/1350>`_)
-* Include what you use (`#1334 <https://github.com/ros2/rcl//issues/1334>`_)
-* Remove rmw_fastrtps_dynamic_cpp (`#1349 <https://github.com/ros2/rcl//issues/1349>`_)
-* Use ament_ros_defaults for language standards (`#1347 <https://github.com/ros2/rcl//issues/1347>`_)
-* Delete old-style ament_export_include_directories() and ament_export_libraries() calls (`#1342 <https://github.com/ros2/rcl//issues/1342>`_)
-* Fix loop in 'test_two_timers*' tests (`#1338 <https://github.com/ros2/rcl//issues/1338>`_)
-* Use the SPDX identifier Apache-2.0 in package.xml license tags (`#1339 <https://github.com/ros2/rcl//issues/1339>`_)
-* Contributors: Alejandro Hernández Cordero, Christophe Bedard, David Laseca Perez, Dennis Lanov, Francois Gonothi Toure, Michael Carroll
-
-10.5.2 (2026-08-31)
--------------------
-* Fix deprecated atomic initialization (`#1332 <https://github.com/ros2/rcl/issues/1332>`_)
-* use C++ 20 in default. (`#1322 <https://github.com/ros2/rcl/issues/1322>`_)
-* Contributors: Maurice Alexander Purnawan, Tomoya Fujita
-
-10.5.1 (2026-05-22)
--------------------
-* add rcl_publisher/subscription_event_type_is_supported(). (`#1317 <https://github.com/ros2/rcl/issues/1317>`_)
-* Contributors: Tomoya Fujita
-
-10.5.0 (2026-05-07)
--------------------
-* cleanup headers (`#1318 <https://github.com/ros2/rcl/issues/1318>`_)
-* Added check for double usage of entities in rcl_waitset (`#1206 <https://github.com/ros2/rcl/issues/1206>`_)
-* Contributors: Alejandro Hernández Cordero, Janosch Machowinski
+* feat: Added check for double usage of entities in rcl_waitset (`#1206 <https://github.com/ros2/rcl/issues/1206>`_)
+* Contributors: Janosch Machowinski
 
 10.4.3 (2026-04-14)
 -------------------

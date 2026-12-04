@@ -19,17 +19,13 @@ extern "C"
 
 #include "rcl_lifecycle/rcl_lifecycle.h"
 
-#include <stdbool.h>
-#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-#include "rcl/allocator.h"
+#include "rcl/rcl.h"
 #include "rcl/error_handling.h"
-#include "rcl/node.h"
-#include "rcl/time.h"
-#include "rcl/types.h"
 
-#include "rcutils/error_handling.h"
 #include "rcutils/logging_macros.h"
 #include "rcutils/macros.h"
 #include "rcutils/strdup.h"

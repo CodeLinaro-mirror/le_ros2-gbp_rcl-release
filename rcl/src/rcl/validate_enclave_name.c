@@ -14,7 +14,8 @@
 
 #include "rcl/validate_enclave_name.h"
 
-#include <stddef.h>
+#include <ctype.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <rcutils/macros.h>
@@ -23,9 +24,6 @@
 #include "rmw/validate_namespace.h"
 
 #include "rcl/error_handling.h"
-#include "rcl/types.h"
-
-#include "rmw/ret_types.h"
 
 #include "./common.h"
 

@@ -22,8 +22,6 @@ extern "C"
 {
 #endif
 
-#include <stdbool.h>
-
 #include "rosidl_runtime_c/service_type_support_struct.h"
 
 #include "rcl/allocator.h"
@@ -33,7 +31,6 @@ extern "C"
 #include "rcl/publisher.h"
 #include "rcl/service_introspection.h"
 #include "rcl/time.h"
-#include "rcl/types.h"
 #include "rcl/visibility_control.h"
 
 #include "rmw/types.h"
@@ -342,7 +339,7 @@ rcl_ret_t
 rcl_send_response(
   const rcl_service_t * service,
   rmw_request_id_t * response_header,
-  const void * ros_response);
+  void * ros_response);
 
 /// Get the topic name for the service.
 /**

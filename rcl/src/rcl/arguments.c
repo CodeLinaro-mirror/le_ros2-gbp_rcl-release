@@ -17,25 +17,21 @@
 #include "rcl/arguments.h"
 
 #include <assert.h>
-#include <stdbool.h>
 #include <string.h>
 
 #include "./arguments_impl.h"
 #include "./remap_impl.h"
-#include "rcl/allocator.h"
 #include "rcl/error_handling.h"
 #include "rcl/lexer_lookahead.h"
-#include "rcl/types.h"
 #include "rcl/validate_topic_name.h"
-#include "rcl/visibility_control.h"
 #include "rcl_yaml_param_parser/parser.h"
 #include "rcl_yaml_param_parser/types.h"
 #include "rcutils/allocator.h"
 #include "rcutils/error_handling.h"
+#include "rcutils/format_string.h"
 #include "rcutils/logging.h"
 #include "rcutils/logging_macros.h"
 #include "rcutils/strdup.h"
-#include "rcutils/types/rcutils_ret.h"
 
 /// Parse an argument that may or may not be a remap rule.
 /**
@@ -618,6 +614,24 @@ rcl_parse_arguments(
         parsing_ros_args = true;
         continue;
       }
+
+      // Attempt to parse argument as remap rule in its deprecated form
+      rcl_remap_t * rule = &(args_impl->remap_rules[args_impl->num_remap_rules]);
+      *rule = rcl_get_zero_initialized_remap();
+      if (RCL_RET_OK == _rcl_parse_remap_rule(argv[i], allocator, rule)) {
+        RCUTILS_LOG_WARN_NAMED(
+          ROS_PACKAGE_NAME,
+          "Found remap rule '%s'. This syntax is deprecated. Use '%s %s %s' instead.",
+          argv[i], RCL_ROS_ARGS_FLAG, RCL_REMAP_FLAG, argv[i]);
+        RCUTILS_LOG_DEBUG_NAMED(ROS_PACKAGE_NAME, "Got remap rule : %s\n", argv[i + 1]);
+        ++(args_impl->num_remap_rules);
+        continue;
+      }
+      RCUTILS_LOG_DEBUG_NAMED(
+        ROS_PACKAGE_NAME,
+        "Couldn't parse arg %d (%s) as a remap rule in its deprecated form. Error: %s",
+        i, argv[i], rcl_get_error_string().str);
+      rcl_reset_error();
 
       // Argument is not a ROS specific argument
       args_impl->unparsed_args[args_impl->num_unparsed_args] = i;

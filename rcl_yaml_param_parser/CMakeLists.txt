@@ -2,12 +2,18 @@ cmake_minimum_required(VERSION 3.20)
 
 project(rcl_yaml_param_parser)
 
-find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_ros REQUIRED)
 find_package(ament_cmake_gen_version_h REQUIRED)
 find_package(rcutils REQUIRED)
 find_package(rmw REQUIRED)
 find_package(libyaml_vendor REQUIRED)
 find_package(yaml REQUIRED)
+
+# Default to C++17
+if(NOT CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+endif()
 
 if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID MATCHES "Clang")
   add_compile_options(
@@ -57,12 +63,14 @@ install(TARGETS ${PROJECT_NAME} EXPORT ${PROJECT_NAME}
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
-  find_package(ament_cmake_ros_core REQUIRED)
   find_package(ament_lint_auto REQUIRED)
   find_package(osrf_testing_tools_cpp REQUIRED)
   ament_lint_auto_find_test_dependencies()
 
   find_package(performance_test_fixture REQUIRED)
+  # Give cppcheck hints about macro definitions coming from outside this package
+  get_target_property(ament_cmake_cppcheck_ADDITIONAL_INCLUDE_DIRS
+    performance_test_fixture::performance_test_fixture INTERFACE_INCLUDE_DIRECTORIES)
 
   # Gtests
   ament_add_gtest(test_namespace
@@ -71,7 +79,6 @@ if(BUILD_TESTING)
   )
   if(TARGET test_namespace)
     target_link_libraries(test_namespace
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       osrf_testing_tools_cpp::memory_tools
       rcutils::rcutils
@@ -85,7 +92,6 @@ if(BUILD_TESTING)
   )
   if(TARGET test_node_params)
     target_link_libraries(test_node_params
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       rcutils::rcutils
     )
@@ -97,7 +103,6 @@ if(BUILD_TESTING)
   )
   if(TARGET test_parse_yaml)
     target_link_libraries(test_parse_yaml
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       osrf_testing_tools_cpp::memory_tools
       rcutils::rcutils
@@ -113,7 +118,6 @@ if(BUILD_TESTING)
   ament_add_test_label(test_parse mimick)
   if(TARGET test_parse)
     target_link_libraries(test_parse
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       mimick
       osrf_testing_tools_cpp::memory_tools
@@ -129,7 +133,6 @@ if(BUILD_TESTING)
   ament_add_test_label(test_parser mimick)
   if(TARGET test_parser)
     target_link_libraries(test_parser
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       mimick
       osrf_testing_tools_cpp::memory_tools
@@ -147,7 +150,6 @@ if(BUILD_TESTING)
   ament_add_test_label(test_parser_multiple_nodes mimick)
   if(TARGET test_parser_multiple_nodes)
     target_link_libraries(test_parser_multiple_nodes
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       mimick
       osrf_testing_tools_cpp::memory_tools
@@ -163,7 +165,6 @@ if(BUILD_TESTING)
   ament_add_test_label(test_parser_multiple_params mimick)
   if(TARGET test_parser_multiple_params)
     target_link_libraries(test_parser_multiple_params
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       mimick
       osrf_testing_tools_cpp::memory_tools
@@ -178,7 +179,6 @@ if(BUILD_TESTING)
   )
   if(TARGET test_yaml_variant)
     target_link_libraries(test_yaml_variant
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       osrf_testing_tools_cpp::memory_tools
       rcutils::rcutils
@@ -189,7 +189,6 @@ if(BUILD_TESTING)
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
   if(TARGET benchmark_parse_yaml)
     target_link_libraries(benchmark_parse_yaml
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       performance_test_fixture::performance_test_fixture
       rcutils::rcutils
@@ -199,7 +198,6 @@ if(BUILD_TESTING)
   add_performance_test(benchmark_variant test/benchmark/benchmark_variant.cpp)
   if(TARGET benchmark_variant)
     target_link_libraries(benchmark_variant
-      ament_cmake_ros_core::ament_ros_cxx_standard
       ${PROJECT_NAME}
       osrf_testing_tools_cpp::memory_tools
       performance_test_fixture::performance_test_fixture
@@ -207,6 +205,10 @@ if(BUILD_TESTING)
     )
   endif()
 endif()
+
+# Export old-style CMake variables
+ament_export_include_directories("include/${PROJECT_NAME}")
+ament_export_libraries(${PROJECT_NAME})
 
 # Export modern CMake targets
 ament_export_targets(${PROJECT_NAME})
