@@ -1,3 +1,30 @@
+## rcl (jazzy) - 9.2.12-1
+
+The packages in the `rcl` repository were released into the `jazzy` distro by running `/usr/bin/bloom-release --rosdistro jazzy --track jazzy rcl` on `Fri, 04 Dec 2026 13:13:21 -0000`
+
+These packages were released:
+- `rcl`
+- `rcl_action`
+- `rcl_lifecycle`
+- `rcl_yaml_param_parser`
+
+Version of package(s) in repository `rcl`:
+
+- upstream repository: https://github.com/ros2/rcl.git
+- release repository: https://github.com/ros2-gbp/rcl-release.git
+- rosdistro version: `9.2.11-1`
+- old version: `9.2.11-1`
+- new version: `9.2.12-1`
+
+Versions of tools used:
+
+- bloom version: `0.14.4`
+- catkin_pkg version: `1.1.1`
+- rosdep version: `0.27.0`
+- rosdistro version: `1.1.0`
+- vcstools version: `0.1.42`
+
+
 ## rcl (lyrical) - 10.4.6-1
 
 The packages in the `rcl` repository were released into the `lyrical` distro by running `/usr/bin/bloom-release --rosdistro lyrical --track lyrical rcl` on `Fri, 04 Dec 2026 13:09:20 -0000`
