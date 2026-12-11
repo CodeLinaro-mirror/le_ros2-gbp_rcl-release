@@ -1,3 +1,30 @@
+## rcl (rolling) - 10.6.3-1
+
+The packages in the `rcl` repository were released into the `rolling` distro by running `/usr/bin/bloom-release --rosdistro rolling rcl --override-release-repository-push-url https://github.com/ros2-gbp/rcl-release.git -y --no-web` on `Fri, 11 Dec 2026 16:26:00 -0000`
+
+These packages were released:
+- `rcl`
+- `rcl_action`
+- `rcl_lifecycle`
+- `rcl_yaml_param_parser`
+
+Version of package(s) in repository `rcl`:
+
+- upstream repository: https://github.com/ros2/rcl.git
+- release repository: https://github.com/ros2-gbp/rcl-release.git
+- rosdistro version: `10.6.2-1`
+- old version: `10.6.2-1`
+- new version: `10.6.3-1`
+
+Versions of tools used:
+
+- bloom version: `0.14.4`
+- catkin_pkg version: `1.1.1`
+- rosdep version: `0.27.0`
+- rosdistro version: `1.1.0`
+- vcstools version: `0.1.42`
+
+
 ## rcl (humble) - 5.3.14-1
 
 The packages in the `rcl` repository were released into the `humble` distro by running `/usr/bin/bloom-release --rosdistro humble --track humble rcl` on `Fri, 04 Dec 2026 13:19:10 -0000`
