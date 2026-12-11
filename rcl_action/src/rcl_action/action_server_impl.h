@@ -15,8 +15,19 @@
 #ifndef RCL_ACTION__ACTION_SERVER_IMPL_H_
 #define RCL_ACTION__ACTION_SERVER_IMPL_H_
 
-#include "rcl_action/types.h"
-#include "rcl/rcl.h"
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "rcl_action/action_server.h"
+#include "rcl_action/goal_handle.h"
+
+#include "rcl/event_callback.h"
+#include "rcl/publisher.h"
+#include "rcl/service.h"
+#include "rcl/time.h"
+#include "rcl/timer.h"
+
+#include "rosidl_runtime_c/type_hash.h"
 
 /// Internal rcl_action implementation struct.
 typedef struct rcl_action_server_impl_s
@@ -27,7 +38,9 @@ typedef struct rcl_action_server_impl_s
   rcl_publisher_t feedback_publisher;
   rcl_publisher_t status_publisher;
   rcl_timer_t expire_timer;
-  char * action_name;
+  rcl_event_callback_with_data_t goal_expire_callback;
+  char * remapped_action_name;
+  bool owns_expire_timer;
   rcl_action_server_options_t options;
   // Array of goal handles
   rcl_action_goal_handle_t ** goal_handles;
@@ -39,6 +52,7 @@ typedef struct rcl_action_server_impl_s
   size_t wait_set_cancel_service_index;
   size_t wait_set_result_service_index;
   size_t wait_set_expire_timer_index;
+  rosidl_type_hash_t type_hash;
 } rcl_action_server_impl_t;
 
 

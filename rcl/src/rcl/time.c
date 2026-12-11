@@ -15,11 +15,13 @@
 #include "rcl/time.h"
 
 #include <stdbool.h>
-#include <stdlib.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #include "./common.h"
 #include "rcl/allocator.h"
 #include "rcl/error_handling.h"
+#include "rcl/types.h"
 #include "rcutils/macros.h"
 #include "rcutils/stdatomic_helper.h"
 #include "rcutils/time.h"
@@ -111,9 +113,8 @@ rcl_clock_init(
       return rcl_system_clock_init(clock, allocator);
     case RCL_STEADY_TIME:
       return rcl_steady_clock_init(clock, allocator);
-    default:
-      return RCL_RET_INVALID_ARGUMENT;
   }
+  return RCL_RET_INVALID_ARGUMENT;
 }
 
 static void
@@ -143,10 +144,9 @@ rcl_clock_fini(
     case RCL_STEADY_TIME:
       return rcl_steady_clock_fini(clock);
     case RCL_CLOCK_UNINITIALIZED:
-    // fall through
-    default:
       return RCL_RET_INVALID_ARGUMENT;
   }
+  return RCL_RET_INVALID_ARGUMENT;
 }
 
 rcl_ret_t

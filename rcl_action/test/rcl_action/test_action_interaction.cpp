@@ -13,6 +13,9 @@
 // limitations under the License.
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <thread>
+
 #include "osrf_testing_tools_cpp/scope_exit.hpp"
 
 #include "rcl_action/action_client.h"
@@ -24,16 +27,11 @@
 
 #include "rosidl_runtime_c/primitives_sequence_functions.h"
 
+#include "action_msgs/srv/cancel_goal.h"
+
 #include "test_msgs/action/fibonacci.h"
 
-#ifdef RMW_IMPLEMENTATION
-# define CLASSNAME_(NAME, SUFFIX) NAME ## __ ## SUFFIX
-# define CLASSNAME(NAME, SUFFIX) CLASSNAME_(NAME, SUFFIX)
-#else
-# define CLASSNAME(NAME, SUFFIX) NAME
-#endif
-
-class CLASSNAME (TestActionClientServerInteraction, RMW_IMPLEMENTATION) : public ::testing::Test
+class TestActionClientServerInteraction : public ::testing::Test
 {
 protected:
   void SetUp() override
@@ -121,6 +119,21 @@ protected:
       &context,
       rcl_get_default_allocator());
     ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
+
+    // Make sure the action client has discovered the action server before any
+    // test sends a request.  Requests are reliable but volatile, so a request
+    // sent before the client and server have matched is silently dropped.
+    bool is_available = false;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (!is_available && std::chrono::steady_clock::now() < deadline) {
+      ret = rcl_action_server_is_available(
+        &this->node, &this->action_client, &is_available);
+      ASSERT_EQ(RCL_RET_OK, ret) << rcl_get_error_string().str;
+      if (!is_available) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      }
+    }
+    ASSERT_TRUE(is_available);
   }
 
   void TearDown() override
@@ -204,7 +217,7 @@ protected:
 // Following the goal request, the client makes an asynchronous request for the
 // result. The feedback is published to the action client as it executes the goal.
 // Ultimately, a result message is populated which is then used as part of the result response.
-TEST_F(CLASSNAME(TestActionClientServerInteraction, RMW_IMPLEMENTATION), test_interaction)
+TEST_F(TestActionClientServerInteraction, test_interaction)
 {
   // Initialize goal request
   init_test_uuid0(this->outgoing_goal_request.goal_id.uuid);
@@ -223,7 +236,7 @@ TEST_F(CLASSNAME(TestActionClientServerInteraction, RMW_IMPLEMENTATION), test_in
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for goal request to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_server_wait_set_get_entities_ready(
@@ -270,7 +283,7 @@ TEST_F(CLASSNAME(TestActionClientServerInteraction, RMW_IMPLEMENTATION), test_in
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for goal response to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_client_wait_set_get_entities_ready(
@@ -329,7 +342,7 @@ TEST_F(CLASSNAME(TestActionClientServerInteraction, RMW_IMPLEMENTATION), test_in
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for feedback to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_client_wait_set_get_entities_ready(
@@ -373,7 +386,7 @@ TEST_F(CLASSNAME(TestActionClientServerInteraction, RMW_IMPLEMENTATION), test_in
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for result request to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_server_wait_set_get_entities_ready(
@@ -425,7 +438,7 @@ TEST_F(CLASSNAME(TestActionClientServerInteraction, RMW_IMPLEMENTATION), test_in
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for result response to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_client_wait_set_get_entities_ready(
@@ -467,8 +480,7 @@ TEST_F(CLASSNAME(TestActionClientServerInteraction, RMW_IMPLEMENTATION), test_in
 // This example is almost identical to the first, but this time the action client requests
 // for the goal to be canceled mid-execution. Note that it is allowed to perform any shutdown
 // operations after the cancel request before returning with the cancellation result.
-TEST_F(
-  CLASSNAME(TestActionClientServerInteraction, RMW_IMPLEMENTATION), test_interaction_with_cancel)
+TEST_F(TestActionClientServerInteraction, test_interaction_with_cancel)
 {
   action_msgs__srv__CancelGoal_Request outgoing_cancel_request;
   action_msgs__srv__CancelGoal_Request incoming_cancel_request;
@@ -496,7 +508,7 @@ TEST_F(
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for goal request to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_server_wait_set_get_entities_ready(
@@ -543,7 +555,7 @@ TEST_F(
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for goal response to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_client_wait_set_get_entities_ready(
@@ -602,7 +614,7 @@ TEST_F(
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for feedback to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_client_wait_set_get_entities_ready(
@@ -646,7 +658,7 @@ TEST_F(
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for result request to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_server_wait_set_get_entities_ready(
@@ -702,7 +714,7 @@ TEST_F(
   ret = rcl_action_wait_set_add_action_server(&this->wait_set, &this->action_server, NULL);
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_server_wait_set_get_entities_ready(
@@ -754,7 +766,7 @@ TEST_F(
     &this->wait_set, &this->action_client, NULL, NULL);
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_client_wait_set_get_entities_ready(
@@ -805,7 +817,7 @@ TEST_F(
   ASSERT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   // Wait for result response to be ready
-  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(1));
+  ret = rcl_wait(&this->wait_set, RCL_S_TO_NS(10));
   EXPECT_EQ(ret, RCL_RET_OK) << rcl_get_error_string().str;
 
   ret = rcl_action_client_wait_set_get_entities_ready(

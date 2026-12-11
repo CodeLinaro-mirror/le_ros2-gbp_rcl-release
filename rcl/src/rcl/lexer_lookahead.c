@@ -12,8 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <stddef.h>
+
+#include "rcl/allocator.h"
 #include "rcl/error_handling.h"
 #include "rcl/lexer_lookahead.h"
+#include "rcl/types.h"
 
 struct rcl_lexer_lookahead2_impl_s
 {
@@ -34,11 +38,10 @@ struct rcl_lexer_lookahead2_impl_s
 };
 
 rcl_lexer_lookahead2_t
-rcl_get_zero_initialized_lexer_lookahead2()
+rcl_get_zero_initialized_lexer_lookahead2(void)
 {
-  static rcl_lexer_lookahead2_t zero_initialized = {
-    .impl = NULL,
-  };
+  // All members are initialized to 0 or NULL by C99 6.7.8/10.
+  static rcl_lexer_lookahead2_t zero_initialized;
   return zero_initialized;
 }
 

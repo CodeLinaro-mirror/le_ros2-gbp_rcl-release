@@ -14,6 +14,7 @@
 
 #include <gtest/gtest.h>
 
+#include <regex>
 #include <string>
 
 #include "rcl/rcl.h"
@@ -28,28 +29,32 @@
 
 #include "../mocking_utils/patch.hpp"
 
-#ifdef RMW_IMPLEMENTATION
-# define CLASSNAME_(NAME, SUFFIX) NAME ## __ ## SUFFIX
-# define CLASSNAME(NAME, SUFFIX) CLASSNAME_(NAME, SUFFIX)
-#else
-# define CLASSNAME(NAME, SUFFIX) NAME
-#endif
-
 using osrf_testing_tools_cpp::memory_tools::on_unexpected_malloc;
 using osrf_testing_tools_cpp::memory_tools::on_unexpected_realloc;
 using osrf_testing_tools_cpp::memory_tools::on_unexpected_calloc;
 using osrf_testing_tools_cpp::memory_tools::on_unexpected_free;
 
-class CLASSNAME (TestGuardConditionFixture, RMW_IMPLEMENTATION) : public ::testing::Test
+class TestGuardConditionFixture : public ::testing::Test
 {
 public:
   void SetUp()
   {
+    auto common =
+      [](auto service, const char * name) {
+        // Only fail if the call originated in librcl; allocations made by
+        // rmw implementation threads are ignored (same as TestNodeFixture).
+        std::regex pattern("/?librcl\\.");
+        auto st = service.get_stack_trace();  // nullptr if stack trace not available
+        if (st && st->matches_any_object_filename(pattern)) {
+          service.print_backtrace();
+          ADD_FAILURE() << "Unexpected call to " << name << " originating from within librcl.";
+        }
+      };
     osrf_testing_tools_cpp::memory_tools::initialize();
-    on_unexpected_malloc([]() {ASSERT_FALSE(true) << "UNEXPECTED MALLOC";});
-    on_unexpected_realloc([]() {ASSERT_FALSE(true) << "UNEXPECTED REALLOC";});
-    on_unexpected_calloc([]() {ASSERT_FALSE(true) << "UNEXPECTED CALLOC";});
-    on_unexpected_free([]() {ASSERT_FALSE(true) << "UNEXPECTED FREE";});
+    on_unexpected_malloc([common](auto service) {common(service, "malloc");});
+    on_unexpected_realloc([common](auto service) {common(service, "realloc");});
+    on_unexpected_calloc([common](auto service) {common(service, "calloc");});
+    on_unexpected_free([common](auto service) {common(service, "free");});
   }
 
   void TearDown()
@@ -60,8 +65,7 @@ public:
 
 /* Tests the guard condition accessors, i.e. rcl_guard_condition_get_* functions.
  */
-TEST_F(
-  CLASSNAME(TestGuardConditionFixture, RMW_IMPLEMENTATION), test_rcl_guard_condition_accessors) {
+TEST_F(TestGuardConditionFixture, test_rcl_guard_condition_accessors) {
   osrf_testing_tools_cpp::memory_tools::enable_monitoring_in_all_threads();
 
   rcl_ret_t ret;
@@ -135,8 +139,7 @@ TEST_F(
 
 /* Tests the guard condition life cycle, including rcl_guard_condition_init/fini().
  */
-TEST_F(
-  CLASSNAME(TestGuardConditionFixture, RMW_IMPLEMENTATION), test_rcl_guard_condition_life_cycle) {
+TEST_F(TestGuardConditionFixture, test_rcl_guard_condition_life_cycle) {
   rcl_ret_t ret;
   rcl_context_t context = rcl_get_zero_initialized_context();
   rcl_guard_condition_t guard_condition = rcl_get_zero_initialized_guard_condition();
@@ -243,8 +246,7 @@ TEST_F(
 
 /* Tests trigger_guard_condition with bad arguments
  */
-TEST_F(
-  CLASSNAME(TestGuardConditionFixture, RMW_IMPLEMENTATION), test_rcl_guard_condition_bad_arg) {
+TEST_F(TestGuardConditionFixture, test_rcl_guard_condition_bad_arg) {
   rcl_guard_condition_t zero_guard_condition = rcl_get_zero_initialized_guard_condition();
   EXPECT_EQ(RCL_RET_INVALID_ARGUMENT, rcl_trigger_guard_condition(nullptr));
   rcl_reset_error();

@@ -16,7 +16,9 @@
 #ifndef RCL_LIFECYCLE__TRANSITION_MAP_H_
 #define RCL_LIFECYCLE__TRANSITION_MAP_H_
 
+#include "rcl/allocator.h"
 #include "rcl/macros.h"
+#include "rcl/types.h"
 
 #include "rcl_lifecycle/data_types.h"
 
@@ -35,7 +37,7 @@ extern "C"
 RCL_LIFECYCLE_PUBLIC
 RCL_WARN_UNUSED
 rcl_lifecycle_transition_map_t
-rcl_lifecycle_get_zero_initialized_transition_map();
+rcl_lifecycle_get_zero_initialized_transition_map(void);
 
 /// Check if a transition map is active using a rcl_lifecycle_state_machine_t.
 /*

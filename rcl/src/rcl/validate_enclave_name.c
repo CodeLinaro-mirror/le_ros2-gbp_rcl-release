@@ -14,8 +14,7 @@
 
 #include "rcl/validate_enclave_name.h"
 
-#include <ctype.h>
-#include <stdio.h>
+#include <stddef.h>
 #include <string.h>
 
 #include <rcutils/macros.h>
@@ -24,6 +23,9 @@
 #include "rmw/validate_namespace.h"
 
 #include "rcl/error_handling.h"
+#include "rcl/types.h"
+
+#include "rmw/ret_types.h"
 
 #include "./common.h"
 
@@ -56,6 +58,7 @@ rcl_validate_enclave_name_with_size(
   rmw_ret_t ret = rmw_validate_namespace_with_size(
     enclave, enclave_length, &tmp_validation_result, &tmp_invalid_index);
   if (ret != RMW_RET_OK) {
+    // rmw_validate_namespace_with_size already set the error
     return rcl_convert_rmw_ret_to_rcl_ret(ret);
   }
 

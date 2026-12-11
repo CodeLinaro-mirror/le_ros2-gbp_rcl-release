@@ -22,10 +22,16 @@ extern "C"
 {
 #endif
 
+#include <stdbool.h>
+
 #include "rcl/allocator.h"
 #include "rcl/arguments.h"
-
 #include "rcl/domain_id.h"
+#include "rcl/macros.h"
+#include "rcl/types.h"
+#include "rcl/visibility_control.h"
+
+#include "rmw/types.h"
 
 /// Constant which indicates that the default domain id should be used.
 #define RCL_NODE_OPTIONS_DEFAULT_DOMAIN_ID RCL_DEFAULT_DOMAIN_ID
@@ -64,7 +70,7 @@ typedef struct rcl_node_options_s
  * - use_global_arguments = true
  * - enable_rosout = true
  * - arguments = rcl_get_zero_initialized_arguments()
- * - rosout_qos = rcl_qos_profile_rosout_default
+ * - rosout_qos = rmw_qos_profile_rosout_default
  *
  * \return A structure with the default node options.
  */

@@ -19,7 +19,6 @@
 #ifndef IMPL__TYPES_H_
 #define IMPL__TYPES_H_
 
-#include <inttypes.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -45,7 +44,8 @@ typedef enum data_types_e
   DATA_TYPE_BOOL = 1U,
   DATA_TYPE_INT64 = 2U,
   DATA_TYPE_DOUBLE = 3U,
-  DATA_TYPE_STRING = 4U
+  DATA_TYPE_STRING = 4U,
+  DATA_TYPE_BYTE = 5U
 } data_types_t;
 
 typedef enum namespace_type_e

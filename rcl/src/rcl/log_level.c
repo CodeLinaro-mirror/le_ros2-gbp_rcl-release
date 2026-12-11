@@ -14,13 +14,19 @@
 
 #include "rcl/log_level.h"
 
+#include <stddef.h>
+#include <string.h>
+
+#include "rcl/allocator.h"
 #include "rcl/error_handling.h"
-#include "rcutils/allocator.h"
+#include "rcl/types.h"
+
+#include "rcutils/logging.h"
 #include "rcutils/logging_macros.h"
 #include "rcutils/strdup.h"
 
 rcl_log_levels_t
-rcl_get_zero_initialized_log_levels()
+rcl_get_zero_initialized_log_levels(void)
 {
   const rcl_log_levels_t log_levels = {
     .default_logger_level = RCUTILS_LOG_SEVERITY_UNSET,

@@ -15,7 +15,14 @@
 #ifndef RCL_LIFECYCLE__DATA_TYPES_H_
 #define RCL_LIFECYCLE__DATA_TYPES_H_
 
-#include "rcl/rcl.h"
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "rcl/allocator.h"
+#include "rcl/node.h"
+#include "rcl/publisher.h"
+#include "rcl/service.h"
+#include "rcl/time.h"
 
 #include "rcl_lifecycle/visibility_control.h"
 
@@ -69,11 +76,13 @@ typedef struct rcl_lifecycle_transition_map_s
   unsigned int transitions_size;
 } rcl_lifecycle_transition_map_t;
 
-/// It contains the communication interfac with the ROS world
+/// It contains the communication interface with the ROS world
 typedef struct rcl_lifecycle_com_interface_s
 {
   /// Handle to the node used to create the publisher and the services
   rcl_node_t * node_handle;
+  /// Node clock for timestamping transition event messages
+  rcl_clock_t * clock;
   /// Event used to publish the transitions
   rcl_publisher_t pub_transition_event;
   /// Service that allows to trigger changes on the state

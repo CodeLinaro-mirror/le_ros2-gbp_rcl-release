@@ -16,17 +16,18 @@
 #define RCL__REMAP_IMPL_H_
 
 #include "rcl/allocator.h"
-#include "rcl/macros.h"
 #include "rcl/remap.h"
 #include "rcl/types.h"
 #include "rcl/visibility_control.h"
+
+#include "rcutils/types/string_map.h"
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-/// Enum doubles as a bitmask for rule sthat apply to both topics and services.
+/// Enum doubles as a bitmask for rules that apply to both topics and services.
 typedef enum rcl_remap_type_t
 {
   RCL_UNKNOWN_REMAP = 0,

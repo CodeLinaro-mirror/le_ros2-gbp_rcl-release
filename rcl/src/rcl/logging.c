@@ -17,20 +17,23 @@ extern "C"
 {
 #endif
 
-#include <ctype.h>
-#include <inttypes.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "./arguments_impl.h"
 #include "rcl/allocator.h"
 #include "rcl/error_handling.h"
 #include "rcl/logging.h"
-#include "rcl_logging_interface/rcl_logging_interface.h"
 #include "rcl/logging_rosout.h"
-#include "rcl/macros.h"
+#include "rcl/types.h"
+#include "rcl_logging_interface/rcl_logging_interface.h"
+#include "rcutils/error_handling.h"
 #include "rcutils/logging.h"
 #include "rcutils/time.h"
+#include "rcutils/types/char_array.h"
+#include "rcutils/types/rcutils_ret.h"
 
 #define RCL_LOGGING_MAX_OUTPUT_FUNCS (4)
 
@@ -62,10 +65,11 @@ rcl_logging_configure_with_output_handler(
   RCL_CHECK_ARGUMENT_FOR_NULL(global_args, RCL_RET_INVALID_ARGUMENT);
   RCL_CHECK_ALLOCATOR_WITH_MSG(allocator, "invalid allocator", return RCL_RET_INVALID_ARGUMENT);
   RCL_CHECK_ARGUMENT_FOR_NULL(output_handler, RCL_RET_INVALID_ARGUMENT);
-  RCUTILS_LOGGING_AUTOINIT;
+  RCUTILS_LOGGING_AUTOINIT_WITH_ALLOCATOR(*allocator);
   g_logging_allocator = *allocator;
   int default_level = -1;
   rcl_log_levels_t * log_levels = &global_args->impl->log_levels;
+  const char * file_name_prefix = global_args->impl->external_log_file_name_prefix;
   const char * config_file = global_args->impl->external_log_config_file;
   g_rcl_logging_stdout_enabled = !global_args->impl->log_stdout_disabled;
   g_rcl_logging_rosout_enabled = !global_args->impl->log_rosout_disabled;
@@ -100,7 +104,8 @@ rcl_logging_configure_with_output_handler(
     }
   }
   if (g_rcl_logging_ext_lib_enabled) {
-    status = rcl_logging_external_initialize(config_file, g_logging_allocator);
+    status = rcl_logging_external_initialize(
+      file_name_prefix, config_file, g_logging_allocator);
     if (RCL_RET_OK == status) {
       rcl_logging_ret_t logging_status = rcl_logging_external_set_logger_level(
         NULL, default_level);
@@ -136,8 +141,20 @@ rcl_ret_t rcl_logging_fini(void)
   if (g_rcl_logging_rosout_enabled) {
     status = rcl_logging_rosout_fini();
   }
-  if (RCL_RET_OK == status && g_rcl_logging_ext_lib_enabled) {
-    status = rcl_logging_external_shutdown();
+  if (g_rcl_logging_ext_lib_enabled) {
+    rcl_error_state_t first_error = {0};
+    if (RCL_RET_OK != status) {
+      RCL_EXPECT_ERROR_IS_SET(status);
+      first_error = *rcl_get_error_state();
+      rcl_reset_error();
+    }
+    rcl_ret_t shutdown_status = rcl_logging_external_shutdown();
+    if (RCL_RET_OK != status) {
+      rcl_reset_error();
+      rcl_set_error_state(first_error.message, first_error.file, first_error.line_number);
+    } else {
+      status = shutdown_status;
+    }
   }
 
   return status;

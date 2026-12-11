@@ -12,14 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <assert.h>
-#include <errno.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
+
 #include <yaml.h>
 
 #include "rcl_yaml_param_parser/parser.h"
@@ -28,7 +26,7 @@
 #include "rcutils/allocator.h"
 #include "rcutils/error_handling.h"
 #include "rcutils/strdup.h"
-#include "rcutils/types.h"
+#include "rcutils/types/rcutils_ret.h"
 
 #include "./impl/types.h"
 #include "./impl/parse.h"
@@ -406,10 +404,20 @@ void rcl_yaml_node_struct_print(
               printf(": %lf\n", *(param_var->double_value));
             } else if (NULL != param_var->string_value) {
               printf(": %s\n", param_var->string_value);
+            } else if (NULL != param_var->byte_array_value) {
+              printf(": ");
+              if (param_var->byte_array_value->values) {
+                for (size_t i = 0; i < param_var->byte_array_value->size; i++) {
+                  printf(
+                    "0x%02x, ",
+                    param_var->byte_array_value->values[i]);
+                }
+              }
+              printf("\n");
             } else if (NULL != param_var->bool_array_value) {
               printf(": ");
-              for (size_t i = 0; i < param_var->bool_array_value->size; i++) {
-                if (param_var->bool_array_value->values) {
+              if (param_var->bool_array_value->values) {
+                for (size_t i = 0; i < param_var->bool_array_value->size; i++) {
                   printf(
                     "%s, ",
                     (param_var->bool_array_value->values[i]) ? "true" : "false");
@@ -418,16 +426,16 @@ void rcl_yaml_node_struct_print(
               printf("\n");
             } else if (NULL != param_var->integer_array_value) {
               printf(": ");
-              for (size_t i = 0; i < param_var->integer_array_value->size; i++) {
-                if (param_var->integer_array_value->values) {
+              if (param_var->integer_array_value->values) {
+                for (size_t i = 0; i < param_var->integer_array_value->size; i++) {
                   printf("%" PRId64 ", ", param_var->integer_array_value->values[i]);
                 }
               }
               printf("\n");
             } else if (NULL != param_var->double_array_value) {
               printf(": ");
-              for (size_t i = 0; i < param_var->double_array_value->size; i++) {
-                if (param_var->double_array_value->values) {
+              if (param_var->double_array_value->values) {
+                for (size_t i = 0; i < param_var->double_array_value->size; i++) {
                   printf("%lf, ", param_var->double_array_value->values[i]);
                 }
               }
