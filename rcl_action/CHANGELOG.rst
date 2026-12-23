@@ -2,39 +2,29 @@
 Changelog for package rcl_action
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-10.6.3 (2026-12-11)
+10.4.7 (2026-12-23)
+-------------------
+* Wait for the expected publisher count in the introspection tests (`#1376 <https://github.com/ros2/rcl/issues/1376>`_)
+  The action client and server introspection tests check the number of
+  service event publishers right after configuring introspection.  Some
+  RMW implementations update the graph asynchronously, even for a node's
+  own publishers (rmw_cyclonedds_cpp feeds its graph cache from the
+  built-in discovery topics), so the count may not have caught up yet
+  and the check can fail spuriously.
+  Poll for up to 10 seconds until the expected count shows up instead.
+  rcl_wait_for_publishers() cannot be used here, since it only waits for
+  at least the given count, and these checks also expect the count to
+  drop to zero when introspection is turned off.
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Contributors: Chris Lalancette
+
+10.4.6 (2026-12-04)
 -------------------
 
-10.6.2 (2026-12-04)
+10.4.5 (2026-08-31)
 -------------------
 
-10.6.1 (2026-11-30)
--------------------
-* Make rcl_send_response take a const response (`#1358 <https://github.com/ros2/rcl/issues/1358>`_)
-* Contributors: Tomoya Fujita
-
-10.6.0 (2026-11-10)
--------------------
-
-10.5.3 (2026-11-03)
--------------------
-* Make sure to wait for the rcl_action server. (`#1354 <https://github.com/ros2/rcl//issues/1354>`_)
-* Include what you use (`#1334 <https://github.com/ros2/rcl//issues/1334>`_)
-* Use ament_ros_defaults for language standards (`#1347 <https://github.com/ros2/rcl//issues/1347>`_)
-* Delete old-style ament_export_include_directories() and ament_export_libraries() calls (`#1342 <https://github.com/ros2/rcl//issues/1342>`_)
-* Use the SPDX identifier Apache-2.0 in package.xml license tags (`#1339 <https://github.com/ros2/rcl//issues/1339>`_)
-* Contributors: Alejandro Hernández Cordero, Chris Lalancette, Dennis Lanov, Francois Gonothi Toure, Michael Carroll
-
-10.5.2 (2026-08-31)
--------------------
-* introduce rcl_action_endpoint_info_array_t. (`#1326 <https://github.com/ros2/rcl/issues/1326>`_)
-* use C++ 20 in default. (`#1322 <https://github.com/ros2/rcl/issues/1322>`_)
-* Contributors: Tomoya Fujita
-
-10.5.1 (2026-05-22)
--------------------
-
-10.5.0 (2026-05-07)
+10.4.4 (2026-04-30)
 -------------------
 
 10.4.2 (2026-04-09)

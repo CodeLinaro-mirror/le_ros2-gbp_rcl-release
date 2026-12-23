@@ -19,20 +19,17 @@ extern "C"
 
 #include "rcl/wait.h"
 
+#include <assert.h>
+#include <inttypes.h>
 #include <stdbool.h>
-#include <stdint.h>
 #include <string.h>
 
-#include "rcl/allocator.h"
 #include "rcl/error_handling.h"
 #include "rcl/time.h"
-#include "rcl/types.h"
 #include "rcutils/logging_macros.h"
 #include "rmw/error_handling.h"
-#include "rmw/ret_types.h"
 #include "rmw/rmw.h"
-#include "rmw/time.h"
-#include "rmw/types.h"
+#include "rmw/event.h"
 
 #include "./context_impl.h"
 #include "./client_impl.h"
@@ -165,13 +162,6 @@ fail:
       rcl_ret = RCL_RET_WAIT_SET_INVALID;
     }
   }
-  // A failed resize can leave the arrays it did manage to allocate behind. Release them.
-  rcl_ret_t resize_ret = rcl_wait_set_resize(wait_set, 0, 0, 0, 0, 0, 0);
-  if (RCL_RET_OK != resize_ret) {
-    RCUTILS_LOG_ERROR_NAMED(
-      ROS_PACKAGE_NAME,
-      "failed to release wait set arrays during error handling (%d)", resize_ret);
-  }
   allocator.deallocate(wait_set->impl, wait_set->impl->allocator.state);
   wait_set->impl = NULL;
 
@@ -278,16 +268,11 @@ rcl_wait_set_get_allocator(const rcl_wait_set_t * wait_set, rcl_allocator_t * al
       } \
       ExtraDealloc \
     } else { \
-      void * old_ ## Type ## s = (void *)wait_set->Type ## s; \
       wait_set->Type ## s = (const rcl_ ## Type ## _t **)allocator.reallocate( \
-        old_ ## Type ## s, sizeof(rcl_ ## Type ## _t *) * Type ## s_size, \
+        (void *)wait_set->Type ## s, sizeof(rcl_ ## Type ## _t *) * Type ## s_size, \
         allocator.state); \
-      if (!wait_set->Type ## s) { \
-        /* A failed reallocate leaves the old block allocated. */ \
-        allocator.deallocate(old_ ## Type ## s, allocator.state); \
-        RCL_SET_ERROR_MSG("allocating memory failed"); \
-        return RCL_RET_BAD_ALLOC; \
-      } \
+      RCL_CHECK_FOR_NULL_WITH_MSG( \
+        wait_set->Type ## s, "allocating memory failed", return RCL_RET_BAD_ALLOC); \
       memset((void *)wait_set->Type ## s, 0, sizeof(rcl_ ## Type ## _t *) * Type ## s_size); \
       wait_set->size_of_ ## Type ## s = Type ## s_size; \
       ExtraRealloc \
@@ -305,11 +290,9 @@ rcl_wait_set_get_allocator(const rcl_wait_set_t * wait_set, rcl_allocator_t * al
 #define SET_RESIZE_RMW_REALLOC(Type, RMWStorage, RMWCount) \
   /* Also resize the rmw storage. */ \
   wait_set->impl->RMWCount = 0; \
-  void ** old_rmw_ ## Type ## s = wait_set->impl->RMWStorage; \
   wait_set->impl->RMWStorage = (void **)allocator.reallocate( \
-    old_rmw_ ## Type ## s, sizeof(void *) * Type ## s_size, allocator.state); \
+    wait_set->impl->RMWStorage, sizeof(void *) * Type ## s_size, allocator.state); \
   if (!wait_set->impl->RMWStorage) { \
-    allocator.deallocate((void *)old_rmw_ ## Type ## s, allocator.state); \
     allocator.deallocate((void *)wait_set->Type ## s, allocator.state); \
     wait_set->Type ## s = NULL; \
     wait_set->size_of_ ## Type ## s = 0; \
@@ -439,11 +422,9 @@ rcl_wait_set_resize(
       rmw_gcs->guard_conditions = NULL;
     }
   } else {
-    void ** old_rmw_gcs = rmw_gcs->guard_conditions;
     rmw_gcs->guard_conditions = (void **)wait_set->impl->allocator.reallocate(
-      old_rmw_gcs, sizeof(void *) * num_rmw_gc, wait_set->impl->allocator.state);
+      rmw_gcs->guard_conditions, sizeof(void *) * num_rmw_gc, wait_set->impl->allocator.state);
     if (!rmw_gcs->guard_conditions) {
-      wait_set->impl->allocator.deallocate((void *)old_rmw_gcs, wait_set->impl->allocator.state);
       // Deallocate rcl arrays to match unallocated rmw guard conditions
       wait_set->impl->allocator.deallocate(
         (void *)wait_set->guard_conditions, wait_set->impl->allocator.state);

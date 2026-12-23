@@ -14,23 +14,16 @@
 
 #include "rcl/node.h"
 
-#include <stdbool.h>
-#include <stddef.h>
-
 #include "rcutils/error_handling.h"
 #include "rcutils/logging_macros.h"
-#include "rcutils/types/rcutils_ret.h"
 #include "rcutils/types/string_map.h"
 
 #include "rmw/error_handling.h"
-#include "rmw/ret_types.h"
 #include "rmw/validate_full_topic_name.h"
 
-#include "rcl/allocator.h"
 #include "rcl/error_handling.h"
 #include "rcl/expand_topic_name.h"
 #include "rcl/remap.h"
-#include "rcl/types.h"
 
 #include "./remap_impl.h"
 
@@ -121,9 +114,6 @@ cleanup:
     if (RCL_RET_OK == ret) {
       RCL_SET_ERROR_MSG(error.str);
       ret = RCL_RET_ERROR;
-      // The output was already handed over, but the caller does not free it on error.
-      allocator.deallocate(*output_topic_name, allocator.state);
-      *output_topic_name = NULL;
     } else {
       RCUTILS_LOG_ERROR_NAMED(
         ROS_PACKAGE_NAME,

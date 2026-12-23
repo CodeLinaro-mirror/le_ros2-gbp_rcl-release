@@ -2,96 +2,34 @@
 Changelog for package rcl
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-10.6.3 (2026-12-11)
+10.4.7 (2026-12-23)
 -------------------
-* Fix unaligned size_t load in get_type_hash_hashmap_key (`#1378 <https://github.com/ros2/rcl/issues/1378>`_)
+* Fix unaligned size_t load in get_type_hash_hashmap_key (`#1378 <https://github.com/ros2/rcl/issues/1378>`_) (`#1380 <https://github.com/ros2/rcl/issues/1380>`_)
   rosidl_type_hash_t.value follows the version byte, so it is not
   guaranteed to be aligned for a size_t load. UBSan reports a
   misaligned load in get_type_hash_hashmap_key() during node/rosout
   initialization. Copy the first sizeof(size_t) bytes into a properly
   aligned local with memcpy instead of casting the byte array.
   Fixes `#1367 <https://github.com/ros2/rcl/issues/1367>`_
-* Only mock imported functions in test_logging_rosout_cleanup_error (`#1375 <https://github.com/ros2/rcl/issues/1375>`_)
-  * Only mock imported functions in test_logging_rosout_cleanup_error
-  The test patched rcl_node_type_cache_unregister_type and
-  rcl_publisher_fini in rcl itself.  On Windows, Mimick can only patch
-  functions that a library imports, so creating those mocks aborted the
-  test on every RMW implementation.
-  Inject the failures without patching calls within rcl:
-  - Make the type-cache update fail through rcutils_hash_map_set.  A
-  second publisher of the Log type keeps the type registered, so that
-  releasing the rosout publisher updates the entry instead of removing
-  it.
-  - Count rmw_destroy_publisher calls instead of rcl_publisher_fini calls.
-  - Make rcl_publisher_fini fail before it releases anything by handing
-  it an invalid node.
-  Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-  * Look up the real functions in test_logging_rosout_cleanup_error
-  The mocks in this test call the function that they replace, through a
-  pointer to that function taken in the test executable.  In an
-  executable that is not position independent, such a pointer refers to
-  the PLT entry of the executable, which Mimick patches as well.  Calling
-  it from within the mock then recurses until the stack overflows, which
-  made the test crash on RHEL.
-  Look the functions up in the libraries that define them instead.
-  Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-  * Find the RMW library when rcl links against a single RMW
-  When rmw_implementation is built with
-  RMW_IMPLEMENTATION_DISABLE_RUNTIME_SELECTION, there is no
-  rmw_implementation library: rcl links against the RMW implementation
-  directly.  Look rmw_destroy_publisher up in that library in that case.
-  Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-  ---------
-  Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
-* Contributors: Chris Lalancette, SIDDARTHA REDDY
+  (cherry picked from commit 8d66950591a60faa0bf811c77afab71b173b3cec)
+  Co-authored-by: SIDDARTHA REDDY <75976672+SIDDARTHAREDDY8@users.noreply.github.com>
+* Contributors: mergify[bot]
 
-10.6.2 (2026-12-04)
+10.4.6 (2026-12-04)
 -------------------
-* Invalidate released rosout publishers after finalization errors (`#1373 <https://github.com/ros2/rcl/issues/1373>`_)
-* Free the resolved name when finalizing the substitution map fails (`#1369 <https://github.com/ros2/rcl/issues/1369>`_)
-* Fix leaks in rcl_wait_set_init and rcl_wait_set_resize on allocation failure (`#1370 <https://github.com/ros2/rcl/issues/1370>`_)
-* Contributors: Michael Carroll, charleysaintNV
+* Add rcl_timer_set_on_schedule_change_callback (`#1352 <https://github.com/ros2/rcl/issues/1352>`_) (`#1362 <https://github.com/ros2/rcl/issues/1362>`_)
+* Fix loop in 'test_two_timers*' tests (`#1338 <https://github.com/ros2/rcl/issues/1338>`_) (`#1343 <https://github.com/ros2/rcl/issues/1343>`_)
+* Contributors: mergify[bot]
 
-10.6.1 (2026-11-30)
+10.4.5 (2026-08-31)
 -------------------
-* Remove support for deprecated remap rules outside of --ros-args (`#1365 <https://github.com/ros2/rcl/issues/1365>`_)
-* Make rcl_send_response take a const response (`#1358 <https://github.com/ros2/rcl/issues/1358>`_)
-* Contributors: Christophe Bedard, Tomoya Fujita
+* Fix deprecated atomic initialization (`#1332 <https://github.com/ros2/rcl/issues/1332>`_) (`#1333 <https://github.com/ros2/rcl/issues/1333>`_)
+* Contributors: mergify[bot]
 
-10.6.0 (2026-11-10)
+10.4.4 (2026-04-30)
 -------------------
-* Add rcl_timer_set_on_schedule_change_callback (`#1352 <https://github.com/ros2/rcl/issues/1352>`_)
-* Filter test_guard_condition memory checks to librcl, like test_node (`#1357 <https://github.com/ros2/rcl/issues/1357>`_)
-* Allow the OS wait to return slightly early in no_wakeup_on_override_timer. (`#1356 <https://github.com/ros2/rcl/issues/1356>`_)
-* Contributors: Chris Lalancette, Michael Carroll, yadunund
-
-10.5.3 (2026-11-03)
--------------------
-* Fixed warning (`#1350 <https://github.com/ros2/rcl//issues/1350>`_)
-* Include what you use (`#1334 <https://github.com/ros2/rcl//issues/1334>`_)
-* Remove rmw_fastrtps_dynamic_cpp (`#1349 <https://github.com/ros2/rcl//issues/1349>`_)
-* Use ament_ros_defaults for language standards (`#1347 <https://github.com/ros2/rcl//issues/1347>`_)
-* Delete old-style ament_export_include_directories() and ament_export_libraries() calls (`#1342 <https://github.com/ros2/rcl//issues/1342>`_)
-* Fix loop in 'test_two_timers*' tests (`#1338 <https://github.com/ros2/rcl//issues/1338>`_)
-* Use the SPDX identifier Apache-2.0 in package.xml license tags (`#1339 <https://github.com/ros2/rcl//issues/1339>`_)
-* Contributors: Alejandro Hernández Cordero, Christophe Bedard, David Laseca Perez, Dennis Lanov, Francois Gonothi Toure, Michael Carroll
-
-10.5.2 (2026-08-31)
--------------------
-* Fix deprecated atomic initialization (`#1332 <https://github.com/ros2/rcl/issues/1332>`_)
-* use C++ 20 in default. (`#1322 <https://github.com/ros2/rcl/issues/1322>`_)
-* Contributors: Maurice Alexander Purnawan, Tomoya Fujita
-
-10.5.1 (2026-05-22)
--------------------
-* add rcl_publisher/subscription_event_type_is_supported(). (`#1317 <https://github.com/ros2/rcl/issues/1317>`_)
-* Contributors: Tomoya Fujita
-
-10.5.0 (2026-05-07)
--------------------
-* cleanup headers (`#1318 <https://github.com/ros2/rcl/issues/1318>`_)
-* Added check for double usage of entities in rcl_waitset (`#1206 <https://github.com/ros2/rcl/issues/1206>`_)
-* Contributors: Alejandro Hernández Cordero, Janosch Machowinski
+* feat: Added check for double usage of entities in rcl_waitset (`#1206 <https://github.com/ros2/rcl/issues/1206>`_)
+* Contributors: Janosch Machowinski
 
 10.4.3 (2026-04-14)
 -------------------

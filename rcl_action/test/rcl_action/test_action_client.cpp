@@ -14,7 +14,9 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <string>
+#include <thread>
 
 #include "rcl_action/action_client.h"
 #include "rcl_action/action_client_impl.h"
@@ -23,9 +25,6 @@
 #include "rcl/graph.h"
 #include "rcl/rcl.h"
 #include "rcutils/testing/fault_injection.h"
-
-#include "rmw/qos_profiles.h"
-#include "rmw/rmw.h"
 
 #include "osrf_testing_tools_cpp/scope_exit.hpp"
 #include "test_msgs/action/fibonacci.h"
@@ -281,12 +280,26 @@ protected:
         return publisher_count;
       };
 
-    EXPECT_TRUE(
-      get_publisher_count(send_goal_service_event_topic_name) == expect_publisher_count);
-    EXPECT_TRUE(
-      get_publisher_count(cancel_goal_service_event_topic_name) == expect_publisher_count);
-    EXPECT_TRUE(
-      get_publisher_count(get_result_service_event_topic_name) == expect_publisher_count);
+    // The graph is updated asynchronously by some RMW implementations, even for this node's own
+    // publishers, so poll until the expected count is visible instead of checking it once.
+    auto wait_for_publisher_count = [&](const std::string & topic_name) -> size_t {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        size_t publisher_count = get_publisher_count(topic_name);
+        while (publisher_count != expect_publisher_count &&
+          std::chrono::steady_clock::now() < deadline)
+        {
+          std::this_thread::sleep_for(std::chrono::milliseconds(10));
+          publisher_count = get_publisher_count(topic_name);
+        }
+        return publisher_count;
+      };
+
+    EXPECT_EQ(
+      expect_publisher_count, wait_for_publisher_count(send_goal_service_event_topic_name));
+    EXPECT_EQ(
+      expect_publisher_count, wait_for_publisher_count(cancel_goal_service_event_topic_name));
+    EXPECT_EQ(
+      expect_publisher_count, wait_for_publisher_count(get_result_service_event_topic_name));
   }
 
   const char * const action_name = "/test_action_client_name";

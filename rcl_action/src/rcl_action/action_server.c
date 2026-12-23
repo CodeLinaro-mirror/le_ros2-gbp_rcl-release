@@ -17,11 +17,6 @@ extern "C"
 {
 #endif
 
-#include <assert.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-
 #include "rcl_action/action_server.h"
 #include "./action_server_impl.h"
 
@@ -31,27 +26,15 @@ extern "C"
 #include "rcl_action/types.h"
 #include "rcl_action/wait.h"
 
-#include "rcl/allocator.h"
 #include "rcl/error_handling.h"
-#include "rcl/event_callback.h"
-#include "rcl/node.h"
 #include "rcl/node_type_cache.h"
-#include "rcl/publisher.h"
-#include "rcl/service.h"
+#include "rcl/rcl.h"
 #include "rcl/time.h"
-#include "rcl/timer.h"
-#include "rcl/types.h"
-#include "rcl/wait.h"
 
-#include "rcutils/error_handling.h"
 #include "rcutils/logging_macros.h"
-#include "rcutils/time.h"
+#include "rcutils/strdup.h"
 
-#include "rmw/qos_profiles.h"
-#include "rmw/types.h"
-
-#include "rosidl_runtime_c/action_type_support_struct.h"
-#include "rosidl_runtime_c/type_hash.h"
+#include "rmw/rmw.h"
 
 extern rcl_ret_t
 rcl_action_goal_handle_set_goal_terminal_timestamp(
@@ -450,7 +433,7 @@ rcl_ret_t
 rcl_action_send_goal_response(
   const rcl_action_server_t * action_server,
   rmw_request_id_t * response_header,
-  const void * ros_goal_response)
+  void * ros_goal_response)
 {
   SEND_SERVICE_RESPONSE(goal, response_header, ros_goal_response);
 }
@@ -700,7 +683,7 @@ rcl_ret_t
 rcl_action_send_result_response(
   const rcl_action_server_t * action_server,
   rmw_request_id_t * response_header,
-  const void * ros_result_response)
+  void * ros_result_response)
 {
   SEND_SERVICE_RESPONSE(result, response_header, ros_result_response);
 }
@@ -1000,7 +983,7 @@ rcl_ret_t
 rcl_action_send_cancel_response(
   const rcl_action_server_t * action_server,
   rmw_request_id_t * response_header,
-  const void * ros_cancel_response)
+  void * ros_cancel_response)
 {
   SEND_SERVICE_RESPONSE(cancel, response_header, ros_cancel_response);
 }

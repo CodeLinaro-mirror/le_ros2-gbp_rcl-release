@@ -14,12 +14,6 @@
 
 #include "rcl/logging_rosout.h"
 
-#include <stdarg.h>
-#include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <string.h>
-
 #include "rcl/allocator.h"
 #include "rcl/common.h"
 #include "rcl/error_handling.h"
@@ -27,13 +21,12 @@
 #include "rcl/publisher.h"
 #include "rcl/time.h"
 #include "rcl/types.h"
+#include "rcl/visibility_control.h"
 #include "rcl_interfaces/msg/log.h"
-#include "rcutils/error_handling.h"
+#include "rcutils/allocator.h"
 #include "rcutils/format_string.h"
-#include "rcutils/logging.h"
 #include "rcutils/logging_macros.h"
-#include "rcutils/time.h"
-#include "rcutils/types/char_array.h"
+#include "rcutils/macros.h"
 #include "rcutils/types/hash_map.h"
 #include "rcutils/types/rcutils_ret.h"
 #include "rosidl_runtime_c/string_functions.h"
@@ -131,12 +124,10 @@ _rcl_logging_rosout_clear_logger_map_item(void * value)
   rosout_map_entry_t * entry = (rosout_map_entry_t *)value;
   // Teardown publisher
   rcl_ret_t status = rcl_publisher_fini(&entry->publisher, entry->node);
-  // Finalization can release the publisher even when it returns an error.
-  if (NULL == entry->publisher.impl) {
-    rcl_ret_t remove_status = _rcl_logging_rosout_remove_logger_map(entry->node);
-    if (RCL_RET_OK == status) {
-      status = remove_status;
-    }
+  if (RCL_RET_OK == status) {
+    // delete all entries using this node
+    status = rcl_convert_rcutils_ret_to_rcl_ret(
+      _rcl_logging_rosout_remove_logger_map(entry->node));
   }
 
   return status;
@@ -148,10 +139,8 @@ _rcl_logging_rosout_clear_sublogger_map_item(void * value)
   rosout_sublogger_entry_t * entry = (rosout_sublogger_entry_t *)value;
   rcl_ret_t status = rcl_convert_rcutils_ret_to_rcl_ret(
     rcutils_hash_map_unset(&__sublogger_map, &entry->name));
-  if (RCL_RET_OK == status) {
-    __rosout_allocator.deallocate(entry->name, __rosout_allocator.state);
-    __rosout_allocator.deallocate(entry->count, __rosout_allocator.state);
-  }
+  __rosout_allocator.deallocate(entry->name, __rosout_allocator.state);
+  __rosout_allocator.deallocate(entry->count, __rosout_allocator.state);
 
   return status;
 }
@@ -160,58 +149,28 @@ static rcl_ret_t
 _rcl_logging_rosout_clear_hashmap(
   rcutils_hash_map_t * map, rcl_ret_t (* predicate)(void *), void * entry)
 {
-  if (NULL == map->impl) {
-    return RCL_RET_OK;
-  }
   rcl_ret_t status = RCL_RET_OK;
-  rcl_error_state_t first_error = {0};
-  char * previous_key = NULL;
   char * key = NULL;
 
   rcutils_ret_t hashmap_ret = rcutils_hash_map_get_next_key_and_data(
     map, NULL, &key, entry);
   while (RCUTILS_RET_OK == hashmap_ret) {
-    size_t size_before = 0;
-    hashmap_ret = rcutils_hash_map_get_size(map, &size_before);
-    if (RCUTILS_RET_OK != hashmap_ret) {
+    status = predicate(entry);
+    if (RCL_RET_OK != status) {
       break;
     }
-    rcl_ret_t item_status = predicate(entry);
-    previous_key = NULL;
-    if (RCL_RET_OK != item_status) {
-      RCL_EXPECT_ERROR_IS_SET(item_status);
-      if (RCL_RET_OK == status) {
-        status = item_status;
-        first_error = *rcl_get_error_state();
-      }
-      rcl_reset_error();
-      size_t size_after = 0;
-      hashmap_ret = rcutils_hash_map_get_size(map, &size_after);
-      if (RCUTILS_RET_OK != hashmap_ret) {
-        break;
-      }
-      // Skip entries that could not be released, but keep cleaning up the others.
-      if (size_after == size_before) {
-        previous_key = key;
-      }
-    }
 
-    hashmap_ret = rcutils_hash_map_get_next_key_and_data(
-      map, previous_key ? &previous_key : NULL, &key, entry);
+    hashmap_ret = rcutils_hash_map_get_next_key_and_data(map, NULL, &key, entry);
   }
-  rcl_ret_t cleanup_status = RCL_RET_OK;
   if (RCUTILS_RET_HASH_MAP_NO_MORE_ENTRIES != hashmap_ret) {
-    cleanup_status = rcl_convert_rcutils_ret_to_rcl_ret(hashmap_ret);
-  } else if (NULL == previous_key) {
-    cleanup_status = rcl_convert_rcutils_ret_to_rcl_ret(rcutils_hash_map_fini(map));
+    status = rcl_convert_rcutils_ret_to_rcl_ret(hashmap_ret);
   }
 
-  if (RCL_RET_OK != status) {
-    rcl_reset_error();
-    rcl_set_error_state(first_error.message, first_error.file, first_error.line_number);
-    return status;
+  if (RCL_RET_OK == status) {
+    status = rcl_convert_rcutils_ret_to_rcl_ret(rcutils_hash_map_fini(map));
   }
-  return cleanup_status;
+
+  return status;
 }
 
 rcl_ret_t rcl_logging_rosout_fini(void)
@@ -225,27 +184,19 @@ rcl_ret_t rcl_logging_rosout_fini(void)
 
   status = _rcl_logging_rosout_clear_hashmap(
     &__logger_map, _rcl_logging_rosout_clear_logger_map_item, &entry);
-  if (NULL != __logger_map.impl) {
+  if (RCL_RET_OK != status) {
     return status;
   }
 
-  rcl_error_state_t first_error = {0};
-  if (RCL_RET_OK != status) {
-    first_error = *rcl_get_error_state();
-    rcl_reset_error();
-  }
-  rcl_ret_t sublogger_status = _rcl_logging_rosout_clear_hashmap(
+  status = _rcl_logging_rosout_clear_hashmap(
     &__sublogger_map, _rcl_logging_rosout_clear_sublogger_map_item, &sublogger_entry);
-  if (NULL == __sublogger_map.impl) {
-    __is_initialized = false;
-  }
-
   if (RCL_RET_OK != status) {
-    rcl_reset_error();
-    rcl_set_error_state(first_error.message, first_error.file, first_error.line_number);
     return status;
   }
-  return sublogger_status;
+
+  __is_initialized = false;
+
+  return status;
 }
 
 rcl_ret_t rcl_logging_rosout_init_publisher_for_node(rcl_node_t * node)
@@ -341,7 +292,7 @@ rcl_ret_t rcl_logging_rosout_fini_publisher_for_node(rcl_node_t * node)
   status = rcl_convert_rcutils_ret_to_rcl_ret(
     rcutils_hash_map_get(&__logger_map, &logger_name, &entry));
   if (RCL_RET_OK == status && node == entry.node) {
-    return _rcl_logging_rosout_clear_logger_map_item(&entry);
+    status = rcl_publisher_fini(&entry.publisher, entry.node);
   }
   if (RCL_RET_OK == status) {
     // delete all entries using this node

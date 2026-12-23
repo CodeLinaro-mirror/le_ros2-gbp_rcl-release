@@ -17,23 +17,20 @@ extern "C"
 {
 #endif
 
-#include <stdarg.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include <ctype.h>
+#include <inttypes.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "./arguments_impl.h"
 #include "rcl/allocator.h"
 #include "rcl/error_handling.h"
 #include "rcl/logging.h"
 #include "rcl/logging_rosout.h"
-#include "rcl/types.h"
+#include "rcl/macros.h"
 #include "rcl_logging_interface/rcl_logging_interface.h"
-#include "rcutils/error_handling.h"
 #include "rcutils/logging.h"
 #include "rcutils/time.h"
-#include "rcutils/types/char_array.h"
-#include "rcutils/types/rcutils_ret.h"
 
 #define RCL_LOGGING_MAX_OUTPUT_FUNCS (4)
 
@@ -141,20 +138,8 @@ rcl_ret_t rcl_logging_fini(void)
   if (g_rcl_logging_rosout_enabled) {
     status = rcl_logging_rosout_fini();
   }
-  if (g_rcl_logging_ext_lib_enabled) {
-    rcl_error_state_t first_error = {0};
-    if (RCL_RET_OK != status) {
-      RCL_EXPECT_ERROR_IS_SET(status);
-      first_error = *rcl_get_error_state();
-      rcl_reset_error();
-    }
-    rcl_ret_t shutdown_status = rcl_logging_external_shutdown();
-    if (RCL_RET_OK != status) {
-      rcl_reset_error();
-      rcl_set_error_state(first_error.message, first_error.file, first_error.line_number);
-    } else {
-      status = shutdown_status;
-    }
+  if (RCL_RET_OK == status && g_rcl_logging_ext_lib_enabled) {
+    status = rcl_logging_external_shutdown();
   }
 
   return status;

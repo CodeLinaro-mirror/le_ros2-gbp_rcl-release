@@ -17,17 +17,14 @@ extern "C"
 {
 #endif
 
-#include <stdbool.h>
-#include <stddef.h>
+#include "rcutils/macros.h"
 
 #include "rcl/node_options.h"
 
-#include "rcl/allocator.h"
 #include "rcl/arguments.h"
 #include "rcl/domain_id.h"
 #include "rcl/error_handling.h"
 #include "rcl/logging_rosout.h"
-#include "rcl/types.h"
 
 #include "rmw/qos_profiles.h"
 

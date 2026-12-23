@@ -17,14 +17,13 @@ extern "C"
 {
 #endif
 
-#include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "rcl/allocator.h"
 #include "rcl/error_handling.h"
 #include "rcutils/env.h"
-#include "rcutils/error_handling.h"
 #include "rcutils/logging_macros.h"
 #include "rcutils/strdup.h"
 #include "rmw/rmw.h"
